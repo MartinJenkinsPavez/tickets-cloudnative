@@ -8,6 +8,8 @@ import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 
 import java.util.List;
 
@@ -51,5 +53,18 @@ public class TicketController {
     public ResponseEntity<Void> eliminar(@PathVariable Long id) {
         service.eliminar(id);
         return ResponseEntity.noContent().build();
+    }
+        @PostMapping("/{id}/s3")
+    public Ticket subirAS3(@PathVariable Long id) {
+        return service.subirAS3(id);
+    }
+
+    @GetMapping("/{id}/descargar")
+    public ResponseEntity<byte[]> descargar(@PathVariable Long id) {
+        byte[] contenido = service.descargarDeS3(id);
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"ticket-" + id + ".txt\"")
+                .contentType(MediaType.TEXT_PLAIN)
+                .body(contenido);
     }
 }
