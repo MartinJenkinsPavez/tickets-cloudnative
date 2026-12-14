@@ -31,3 +31,8 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### Semana 8: secretos que NO se suben ###
+.env
+wallet/
+*.zip

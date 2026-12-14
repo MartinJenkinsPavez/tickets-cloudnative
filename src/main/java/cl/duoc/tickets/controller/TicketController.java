@@ -23,9 +23,11 @@ public class TicketController {
         this.service = service;
     }
 
+    /** Genera un ticket. ?simularError=true fuerza un fallo al consumirlo (para probar la cola 2). */
     @PostMapping
-    public ResponseEntity<Ticket> crear(@Valid @RequestBody TicketRequest req) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(service.crear(req));
+    public ResponseEntity<Ticket> crear(@Valid @RequestBody TicketRequest req,
+                                        @RequestParam(defaultValue = "false") boolean simularError) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.crear(req, simularError));
     }
 
     @GetMapping
@@ -57,6 +59,17 @@ public class TicketController {
         @PostMapping("/{id}/s3")
     public Ticket subirAS3(@PathVariable Long id) {
         return service.subirAS3(id);
+    }
+
+    /** Descarga los tickets de un usuario y/o evento en un archivo .zip (desde S3). */
+    @GetMapping("/descargar")
+    public ResponseEntity<byte[]> descargarPorFiltro(@RequestParam(required = false) String usuario,
+                                                     @RequestParam(required = false) String evento) {
+        byte[] zip = service.descargarZip(usuario, evento);
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"tickets.zip\"")
+                .contentType(MediaType.parseMediaType("application/zip"))
+                .body(zip);
     }
 
     @GetMapping("/{id}/descargar")

@@ -1,0 +1,41 @@
+# Semana 8 - RabbitMQ en contenedor Docker + backend Spring Boot
+# Uso:  docker compose up -d --build
+services:
+  rabbitmq:
+    image: rabbitmq:4-management
+    container_name: rabbitmq
+    hostname: rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-tickets}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-tickets123}
+    ports:
+      - "5672:5672"     # AMQP (productor / consumidor)
+      - "15672:15672"   # Panel web de administracion
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+
+  tickets:
+    build: .
+    image: tickets-backend
+    container_name: tickets
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      RABBITMQ_HOST: rabbitmq
+      TNS_ADMIN: /app/wallet
+    volumes:
+      - ./wallet:/app/wallet:ro   # wallet de Oracle Cloud (NO se sube a GitHub)
+    ports:
+      - "8080:8080"
+    restart: unless-stopped
+
+volumes:
+  rabbitmq-data:
