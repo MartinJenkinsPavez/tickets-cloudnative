@@ -13,9 +13,10 @@ import org.springframework.security.web.SecurityFilterChain;
 
 /**
  * Todos los endpoints exigen un token JWT valido emitido por Azure AD.
- * Ademas se controlan 2 roles de aplicacion (claim "roles" del token):
+ * Ademas se controlan 3 roles de aplicacion (claim "roles" del token):
+ *   - Tickets.Cliente   : (EFT) ve los eventos y compra entradas.
  *   - Tickets.Descargar : solo puede usar los endpoints de descarga de tickets.
- *   - Tickets.Admin     : puede usar el resto de los endpoints.
+ *   - Tickets.Admin     : agrega eventos y puede usar el resto de los endpoints.
  */
 @Configuration
 @EnableWebSecurity
@@ -27,6 +28,9 @@ public class SecurityConfig {
     @Value("${app.roles.descarga}")
     private String rolDescarga;
 
+    @Value("${app.roles.cliente}")
+    private String rolCliente;
+
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
@@ -34,6 +38,8 @@ public class SecurityConfig {
             .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/error").permitAll()
+                // EFT: el cliente y el admin pueden ver los eventos; solo el admin los agrega o modifica
+                .requestMatchers(HttpMethod.GET, "/eventos", "/eventos/*").hasAnyRole(rolCliente, rolAdmin)
                 // Rol 1: solo descargar tickets
                 .requestMatchers(HttpMethod.GET, "/tickets/descargar", "/tickets/*/descargar").hasRole(rolDescarga)
                 // Rol 2: todo el resto de endpoints
