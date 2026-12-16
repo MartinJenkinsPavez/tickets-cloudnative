@@ -21,7 +21,7 @@ services:
     restart: unless-stopped
 
   tickets:
-    build: .
+    build: ./ms-tickets
     image: tickets-backend
     container_name: tickets
     depends_on:
