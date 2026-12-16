@@ -1,4 +1,4 @@
-# Semana 8 - RabbitMQ en contenedor Docker + backend Spring Boot
+# EFT - RabbitMQ en contenedor Docker + microservicios Spring Boot (ms-tickets y BFF)
 # Uso:  docker compose up -d --build
 services:
   rabbitmq:
@@ -35,6 +35,18 @@ services:
       - ./wallet:/app/wallet:ro   # wallet de Oracle Cloud (NO se sube a GitHub)
     ports:
       - "8080:8080"
+    restart: unless-stopped
+
+  bff:
+    build: ./bff
+    image: tickets-bff
+    container_name: bff
+    depends_on:
+      - tickets
+    environment:
+      MS_TICKETS_URL: http://tickets:8080
+    ports:
+      - "8081:8081"
     restart: unless-stopped
 
 volumes:
