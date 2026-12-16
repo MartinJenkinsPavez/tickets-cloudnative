@@ -33,6 +33,11 @@ public class TicketProcesado {
     private LocalDateTime fechaMensaje;
     private LocalDateTime fechaProcesado;
 
+    // EFT: datos de la compra de entradas (operacion COMPRA)
+    private Long compraId;
+    private Integer cantidad;
+    private Long total;
+
     @PrePersist
     void alGuardar() {
         fechaProcesado = LocalDateTime.now();
@@ -60,4 +65,10 @@ public class TicketProcesado {
     public LocalDateTime getFechaMensaje() { return fechaMensaje; }
     public void setFechaMensaje(LocalDateTime fechaMensaje) { this.fechaMensaje = fechaMensaje; }
     public LocalDateTime getFechaProcesado() { return fechaProcesado; }
+    public Long getCompraId() { return compraId; }
+    public void setCompraId(Long compraId) { this.compraId = compraId; }
+    public Integer getCantidad() { return cantidad; }
+    public void setCantidad(Integer cantidad) { this.cantidad = cantidad; }
+    public Long getTotal() { return total; }
+    public void setTotal(Long total) { this.total = total; }
 }

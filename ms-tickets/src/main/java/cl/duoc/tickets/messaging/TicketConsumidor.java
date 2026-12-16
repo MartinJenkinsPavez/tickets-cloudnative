@@ -3,7 +3,9 @@ package cl.duoc.tickets.messaging;
 import cl.duoc.tickets.dto.EstadoColas;
 import cl.duoc.tickets.dto.ResultadoConsumo;
 import cl.duoc.tickets.dto.TicketMensaje;
+import cl.duoc.tickets.model.EstadoCompra;
 import cl.duoc.tickets.model.TicketProcesado;
+import cl.duoc.tickets.repository.CompraRepository;
 import cl.duoc.tickets.repository.TicketProcesadoRepository;
 import com.rabbitmq.client.GetResponse;
 import org.slf4j.Logger;
@@ -23,6 +25,7 @@ import java.util.List;
  *  - Si el mensaje se procesa bien  -> ACK (se elimina de la cola 1).
  *  - Si el mensaje falla             -> REJECT sin reencolar; RabbitMQ lo mueve a la
  *                                      cola 2 gracias al dead letter exchange.
+ *  - EFT: si el mensaje es una COMPRA, la compra pasa a CONFIRMADA (o RECHAZADA si falla).
  */
 @Component
 public class TicketConsumidor {
@@ -32,15 +35,18 @@ public class TicketConsumidor {
     private final RabbitTemplate rabbit;
     private final AmqpAdmin amqpAdmin;
     private final TicketProcesadoRepository repo;
+    private final CompraRepository compraRepo;
     private final String cola1;
     private final String cola2;
 
     public TicketConsumidor(RabbitTemplate rabbit, AmqpAdmin amqpAdmin, TicketProcesadoRepository repo,
+                            CompraRepository compraRepo,
                             @Value("${app.rabbit.cola1}") String cola1,
                             @Value("${app.rabbit.cola2}") String cola2) {
         this.rabbit = rabbit;
         this.amqpAdmin = amqpAdmin;
         this.repo = repo;
+        this.compraRepo = compraRepo;
         this.cola1 = cola1;
         this.cola2 = cola2;
     }
@@ -66,6 +72,7 @@ public class TicketConsumidor {
                 } catch (Exception e) {
                     // requeue=false -> RabbitMQ lo envia a la cola 2 (dead letter)
                     channel.basicReject(tag, false);
+                    marcarCompraRechazada(resp.getBody());
                     String msg = "Mensaje " + resp.getProps().getMessageId() + " enviado a la cola 2: " + e.getMessage();
                     log.warn(msg);
                     return new Resultado(false, null, msg);
@@ -89,8 +96,8 @@ public class TicketConsumidor {
         if (m.simularError()) {
             throw new IllegalStateException("error simulado al procesar el ticket " + m.ticketId());
         }
-        if (m.ticketId() == null || m.evento() == null || m.evento().isBlank()) {
-            throw new IllegalArgumentException("mensaje incompleto (sin ticketId o evento)");
+        if ((m.ticketId() == null && m.compraId() == null) || m.evento() == null || m.evento().isBlank()) {
+            throw new IllegalArgumentException("mensaje incompleto (sin ticketId/compraId o evento)");
         }
 
         TicketProcesado tp = new TicketProcesado();
@@ -104,7 +111,33 @@ public class TicketConsumidor {
         tp.setAsiento(m.asiento());
         tp.setS3Key(m.s3Key());
         tp.setFechaMensaje(m.fecha());
-        return repo.save(tp);   // INSERT en Oracle Cloud
+        tp.setCompraId(m.compraId());
+        tp.setCantidad(m.cantidad());
+        tp.setTotal(m.total());
+        TicketProcesado guardado = repo.save(tp);   // INSERT en Oracle Cloud
+
+        if (m.compraId() != null) {
+            actualizarCompra(m.compraId(), EstadoCompra.CONFIRMADA);
+        }
+        return guardado;
+    }
+
+    private void marcarCompraRechazada(byte[] body) {
+        try {
+            TicketMensaje m = TicketProductor.leer(body);
+            if (m.compraId() != null) {
+                actualizarCompra(m.compraId(), EstadoCompra.RECHAZADA);
+            }
+        } catch (Exception e) {
+            log.warn("No se pudo marcar la compra como rechazada: {}", e.getMessage());
+        }
+    }
+
+    private void actualizarCompra(Long compraId, EstadoCompra estado) {
+        compraRepo.findById(compraId).ifPresent(c -> {
+            c.setEstado(estado);
+            compraRepo.save(c);
+        });
     }
 
     public List<TicketProcesado> listarProcesados() {
