@@ -1,0 +1,56 @@
+# EFT - Docker Compose para la instancia EC2 (AWS Academy)
+# Lo copia y ejecuta el pipeline de GitHub Actions (.github/workflows/ci-cd.yml).
+# Las imagenes de los microservicios se descargan desde GitHub Container Registry (ghcr.io).
+#
+# En el EC2, la carpeta ~/tickets-cloudnative debe tener (NO se suben a GitHub):
+#   .env     -> variables de Oracle, RabbitMQ y S3 (ver .env.example)
+#   wallet/  -> wallet de Oracle Cloud descomprimida
+services:
+  rabbitmq:
+    image: rabbitmq:4-management
+    container_name: rabbitmq
+    hostname: rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-tickets}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-tickets123}
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+
+  tickets:
+    image: ghcr.io/${GHCR_OWNER:-martinjenkinspavez}/tickets-ms-tickets:${IMAGE_TAG:-latest}
+    container_name: tickets
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      RABBITMQ_HOST: rabbitmq
+      TNS_ADMIN: /app/wallet
+    volumes:
+      - ./wallet:/app/wallet:ro
+    ports:
+      - "8080:8080"
+    restart: unless-stopped
+
+  bff:
+    image: ghcr.io/${GHCR_OWNER:-martinjenkinspavez}/tickets-bff:${IMAGE_TAG:-latest}
+    container_name: bff
+    depends_on:
+      - tickets
+    environment:
+      MS_TICKETS_URL: http://tickets:8080
+    ports:
+      - "8081:8081"
+    restart: unless-stopped
+
+volumes:
+  rabbitmq-data:
