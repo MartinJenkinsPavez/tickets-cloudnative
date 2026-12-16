@@ -1,0 +1,25 @@
+-- =====================================================================
+--  EFT Desarrollo Cloud Native - Grupo 27
+--  Script 2: eventos de prueba
+--  Solo inserta un evento si no existe otro con el mismo nombre.
+-- =====================================================================
+
+INSERT INTO EVENTOS (NOMBRE, FECHA, PRECIO, LUGAR, ENTRADAS_DISPONIBLES, FECHA_CREACION)
+SELECT 'Concierto Rock Duoc', TIMESTAMP '2027-03-20 21:00:00', 25000, 'Movistar Arena, Santiago', 200, SYSTIMESTAMP FROM DUAL
+ WHERE NOT EXISTS (SELECT 1 FROM EVENTOS WHERE NOMBRE = 'Concierto Rock Duoc');
+
+INSERT INTO EVENTOS (NOMBRE, FECHA, PRECIO, LUGAR, ENTRADAS_DISPONIBLES, FECHA_CREACION)
+SELECT 'Festival Cloud Native', TIMESTAMP '2027-04-10 18:30:00', 18000, 'Parque O''Higgins, Santiago', 500, SYSTIMESTAMP FROM DUAL
+ WHERE NOT EXISTS (SELECT 1 FROM EVENTOS WHERE NOMBRE = 'Festival Cloud Native');
+
+INSERT INTO EVENTOS (NOMBRE, FECHA, PRECIO, LUGAR, ENTRADAS_DISPONIBLES, FECHA_CREACION)
+SELECT 'Stand Up Comedy Night', TIMESTAMP '2027-02-05 20:00:00', 12000, 'Teatro Caupolican, Santiago', 120, SYSTIMESTAMP FROM DUAL
+ WHERE NOT EXISTS (SELECT 1 FROM EVENTOS WHERE NOMBRE = 'Stand Up Comedy Night');
+
+INSERT INTO EVENTOS (NOMBRE, FECHA, PRECIO, LUGAR, ENTRADAS_DISPONIBLES, FECHA_CREACION)
+SELECT 'Obra de Teatro: La Nube', TIMESTAMP '2027-05-15 19:00:00', 9500, 'Teatro Municipal, Valparaiso', 80, SYSTIMESTAMP FROM DUAL
+ WHERE NOT EXISTS (SELECT 1 FROM EVENTOS WHERE NOMBRE = 'Obra de Teatro: La Nube');
+
+COMMIT;
+
+SELECT ID, NOMBRE, FECHA, PRECIO, LUGAR, ENTRADAS_DISPONIBLES FROM EVENTOS ORDER BY FECHA;
