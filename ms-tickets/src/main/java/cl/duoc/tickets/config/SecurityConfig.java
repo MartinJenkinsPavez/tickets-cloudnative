@@ -40,6 +40,11 @@ public class SecurityConfig {
                 .requestMatchers("/error").permitAll()
                 // EFT: el cliente y el admin pueden ver los eventos; solo el admin los agrega o modifica
                 .requestMatchers(HttpMethod.GET, "/eventos", "/eventos/*").hasAnyRole(rolCliente, rolAdmin)
+                // EFT: comprobante de compra (descarga desde S3)
+                .requestMatchers(HttpMethod.GET, "/compras/*/comprobante").hasAnyRole(rolCliente, rolDescarga, rolAdmin)
+                // EFT: comprar entradas y ver el resumen de las compras
+                .requestMatchers(HttpMethod.POST, "/compras").hasAnyRole(rolCliente, rolAdmin)
+                .requestMatchers(HttpMethod.GET, "/compras", "/compras/*").hasAnyRole(rolCliente, rolAdmin)
                 // Rol 1: solo descargar tickets
                 .requestMatchers(HttpMethod.GET, "/tickets/descargar", "/tickets/*/descargar").hasRole(rolDescarga)
                 // Rol 2: todo el resto de endpoints
