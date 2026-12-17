@@ -7,7 +7,7 @@
 #
 # Secrets requeridos (Settings > Secrets and variables > Actions):
 #   EC2_HOST     IP publica o DNS del EC2 (cambia en cada laboratorio de AWS Academy)
-#   EC2_USER     usuario SSH (ec2-user en Amazon Linux, ubuntu en Ubuntu)
+#   EC2_USER     usuario SSH (ec2-user en Amazon Linux)
 #   EC2_SSH_KEY  contenido completo de la llave privada .pem
 name: CI-CD EFT (build, imagenes Docker y despliegue en EC2)
 
@@ -120,11 +120,12 @@ jobs:
             cd ~/tickets-cloudnative
             test -f .env || { echo "Falta el archivo .env en ~/tickets-cloudnative"; exit 1; }
             test -d wallet || { echo "Falta la carpeta wallet/ en ~/tickets-cloudnative"; exit 1; }
-            echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+            # En el EC2 (Amazon Linux) Docker se ejecuta con sudo
+            echo "${{ secrets.GITHUB_TOKEN }}" | sudo docker login ghcr.io -u "${{ github.actor }}" --password-stdin
             export GHCR_OWNER=${{ env.OWNER }}
             export IMAGE_TAG=${{ github.sha }}
-            docker compose -f docker-compose.ec2.yml pull
-            docker compose -f docker-compose.ec2.yml up -d --remove-orphans
-            docker logout ghcr.io
-            docker image prune -f
-            docker compose -f docker-compose.ec2.yml ps
+            sudo -E docker compose -f docker-compose.ec2.yml pull
+            sudo -E docker compose -f docker-compose.ec2.yml up -d --remove-orphans
+            sudo docker logout ghcr.io
+            sudo docker image prune -f
+            sudo -E docker compose -f docker-compose.ec2.yml ps
